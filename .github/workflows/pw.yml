@@ -1,0 +1,35 @@
+name: playwright-browsers
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "playwright version"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download chromium
+        run: |
+          pip install "playwright==${{ inputs.version }}"
+          PLAYWRIGHT_BROWSERS_PATH=$PWD/pw-browsers playwright install chromium
+          ls pw-browsers
+          tar czf pw-browsers.tgz pw-browsers
+          ls -lh pw-browsers.tgz
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "pw-${{ inputs.version }}" pw-browsers.tgz \
+            --repo "${{ github.repository }}" \
+            --title "Playwright ${{ inputs.version }} chromium" \
+            --notes "chromium + headless shell + ffmpeg for linux x64"
